@@ -3,99 +3,133 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VeriSight AI — Deepfake &amp; AI Image Authenticity Detector</title>
+  <title>VeriSight AI — Deepfake Image Detector</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Top Navbar -->
-  <nav class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
+  <!-- Navbar -->
+  <nav class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
     <div class="max-w-5xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 font-bold">VS</div>
+        <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 font-extrabold">VS</div>
         <div>
-          <h1 class="font-bold text-lg">VeriSight <span class="text-indigo-400">AI</span></h1>
-          <p class="text-xs text-slate-400">Deep Learning Media Forensics (Fine-Tuned ResNet18)</p>
+          <h1 class="font-bold text-lg tracking-tight">VeriSight <span class="text-indigo-400">AI</span></h1>
+          <p class="text-xs text-slate-400">Deep Learning Authenticity Classifier (ResNet18)</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 w-full md:w-auto">
         <input id="apiUrl" type="text" placeholder="Paste Colab URL (https://...trycloudflare.com)"
-          class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs w-full md:w-72 focus:outline-none focus:border-indigo-500" />
-        <button onclick="checkConnection()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg text-xs font-medium">
+          class="mono bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs w-full md:w-72 focus:outline-none focus:border-indigo-500" />
+        <button onclick="checkConnection()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition">
           Connect
         </button>
-        <span id="dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        <span id="dot" class="w-2.5 h-2.5 rounded-full dot-offline"></span>
       </div>
     </div>
   </nav>
 
-  <!-- Main Workspace -->
-  <main class="max-w-5xl mx-auto px-6 py-10 grid md:grid-cols-2 gap-8 items-start">
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-6 py-10 w-full grid md:grid-cols-12 gap-8 items-start">
 
-    <!-- Left: Image Upload -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-xl">
+    <!-- Left: Upload Card (5 Cols) -->
+    <section class="md:col-span-5 card rounded-2xl p-6 space-y-5">
       <div>
-        <h2 class="text-xl font-bold">Inspect Image Authenticity</h2>
-        <p class="text-xs text-slate-400 mt-1">Upload any image to detect synthetic GAN/Diffusion artifacts vs authentic camera captures.</p>
+        <h2 class="text-lg font-bold">Upload Image</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Select a photo or artwork to inspect for AI artifacts.</p>
       </div>
 
-      <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-indigo-500/60 rounded-xl p-6 cursor-pointer transition bg-slate-950/60 min-h-[240px]">
-        <img id="previewImg" class="hidden max-h-56 rounded-lg object-contain mb-3" />
-        <div id="uploadPlaceholder" class="text-center">
-          <p class="text-sm font-medium text-indigo-400">Click to select an image</p>
-          <p class="text-xs text-slate-500 mt-1">Supports JPG, PNG, WEBP</p>
+      <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-xl p-5 cursor-pointer transition bg-slate-950/50 min-h-[230px]">
+        <img id="previewImg" class="hidden max-h-52 rounded-lg object-contain shadow-md" />
+        <div id="uploadPlaceholder" class="text-center space-y-1">
+          <p class="text-sm font-semibold text-indigo-400">Click to choose an image</p>
+          <p class="text-xs text-slate-500">JPG, PNG, WEBP</p>
         </div>
         <input id="fileInput" type="file" accept="image/*" class="hidden" onchange="previewFile()" />
       </label>
 
+      <!-- Image Specs Pill -->
+      <div id="imageSpecs" class="hidden flex justify-between text-[11px] mono text-slate-400 bg-slate-900/90 px-3 py-2 rounded-lg border border-slate-800">
+        <span id="specDim">--</span>
+        <span id="specSize">--</span>
+      </div>
+
       <button id="predictBtn" onclick="analyzeImage()"
-        class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-indigo-600/20 disabled:opacity-40">
-        Analyze Image with Deep Neural Network
+        class="w-full btn-primary text-white font-semibold py-3 rounded-xl text-sm disabled:opacity-40">
+        Analyze Image
       </button>
     </section>
 
-    <!-- Right: Prediction Output -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl">
-      <h2 class="text-xl font-bold">Forensic Analysis Result</h2>
+    <!-- Right: Results & Visualization (7 Cols) -->
+    <section class="md:col-span-7 card rounded-2xl p-6 space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="text-lg font-bold">Classification &amp; Probability Breakdown</h2>
+        <span class="text-[11px] mono text-indigo-400 bg-indigo-500/10 px-2.5 py-1 rounded-md border border-indigo-500/20">89.86% Val Acc</span>
+      </div>
 
-      <div id="emptyState" class="py-16 text-center text-slate-500 text-sm border border-slate-800/80 rounded-xl bg-slate-950/40">
-        Upload an image and run analysis to view class probabilities.
+      <div id="emptyState" class="py-20 text-center text-slate-500 text-sm border border-slate-800/70 rounded-xl bg-slate-950/40">
+        Upload an image and click <strong class="text-slate-300">Analyze Image</strong> to view neural predictions.
       </div>
 
       <div id="resultBox" class="hidden space-y-6">
-        <div id="verdictBanner" class="p-4 rounded-xl border">
-          <p class="text-xs uppercase tracking-wider opacity-75 font-semibold">Classification Verdict</p>
-          <h3 id="verdictText" class="text-2xl font-bold mt-1">--</h3>
-          <p class="text-xs mt-1 opacity-80">Model Confidence: <span id="confText" class="font-bold">--%</span></p>
-        </div>
-
-        <!-- Probability Bars -->
-        <div class="space-y-4">
+        <!-- Verdict Banner -->
+        <div id="verdictBanner" class="p-4 rounded-xl border flex items-center justify-between">
           <div>
-            <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <span class="text-rose-400">AI-Generated / Deepfake</span>
-              <span id="aiProbText">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
-              <div id="aiBar" class="bg-rose-500 h-full transition-all duration-700" style="width: 0%"></div>
-            </div>
+            <p class="text-[11px] uppercase tracking-wider opacity-80 font-bold">Predicted Class</p>
+            <h3 id="verdictText" class="text-xl font-extrabold mt-0.5">--</h3>
           </div>
-
-          <div>
-            <div class="flex justify-between text-xs font-semibold mb-1.5">
-              <span class="text-emerald-400">Real / Authentic Image</span>
-              <span id="realProbText">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
-              <div id="realBar" class="bg-emerald-500 h-full transition-all duration-700" style="width: 0%"></div>
-            </div>
+          <div class="text-right">
+            <p class="text-[11px] uppercase opacity-75">Confidence</p>
+            <p id="confText" class="text-2xl font-extrabold mono">--%</p>
           </div>
         </div>
 
-        <div class="pt-4 border-t border-slate-800 text-xs text-slate-400 space-y-1">
-          <p><strong class="text-slate-300">Architecture:</strong> Fine-Tuned ResNet18 (128×128 Spatial Input)</p>
-          <p><strong class="text-slate-300">Validation Accuracy:</strong> 89.86% | <strong class="text-slate-300">Loss:</strong> Cross-Entropy</p>
+        <!-- Doughnut Chart + Progress Bars -->
+        <div class="grid sm:grid-cols-2 gap-6 items-center bg-slate-950/50 p-4 rounded-xl border border-slate-800/80">
+          <div class="w-40 h-40 mx-auto">
+            <canvas id="probChart"></canvas>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <span class="text-rose-400">AI-Generated</span>
+                <span id="aiProbText" class="mono">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="aiBar" class="bg-rose-500 h-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <span class="text-emerald-400">Real Image</span>
+                <span id="realProbText" class="mono">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="realBar" class="bg-emerald-500 h-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Model Pipeline Footer -->
+        <div class="grid grid-cols-3 gap-3 text-center text-xs">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <p class="text-[10px] text-slate-400">Architecture</p>
+            <p class="font-bold text-slate-200 mt-0.5">ResNet18</p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <p class="text-[10px] text-slate-400">Input Tensor</p>
+            <p class="font-bold mono text-slate-200 mt-0.5">3×128×128</p>
+          </div>
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <p class="text-[10px] text-slate-400">Activation</p>
+            <p class="font-bold text-indigo-400 mt-0.5">Softmax</p>
+          </div>
         </div>
       </div>
     </section>
@@ -103,17 +137,26 @@
   </main>
 
   <script>
+    let chartInstance = null;
+
     function previewFile() {
-      const file = document.getElementById('fileInput').files[0];
+      const file = document.getElementById("fileInput").files[0];
       if (!file) return;
-      const img = document.getElementById('previewImg');
-      img.src = URL.createObjectURL(file);
-      img.classList.remove('hidden');
-      document.getElementById('uploadPlaceholder').classList.add('hidden');
+      const img = document.getElementById("previewImg");
+      const url = URL.createObjectURL(file);
+      img.src = url;
+      img.classList.remove("hidden");
+      document.getElementById("uploadPlaceholder").classList.add("hidden");
+
+      img.onload = () => {
+        document.getElementById("imageSpecs").classList.remove("hidden");
+        document.getElementById("specDim").textContent = `${img.naturalWidth}×${img.naturalHeight}px`;
+        document.getElementById("specSize").textContent = `${(file.size / 1024).toFixed(1)} KB`;
+      };
     }
 
     function getApiUrl() {
-      return document.getElementById('apiUrl').value.trim().replace(/\/$/, "");
+      return document.getElementById("apiUrl").value.trim().replace(/\/$/, "");
     }
 
     async function checkConnection() {
@@ -122,24 +165,45 @@
       try {
         const res = await fetch(`${url}/`);
         if (res.ok) {
-          document.getElementById('dot').className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
+          document.getElementById("dot").className = "w-2.5 h-2.5 rounded-full dot-online";
           alert("Connected to Colab GPU Model!");
         }
-      } catch (e) {
-        document.getElementById('dot').className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+      } catch {
+        document.getElementById("dot").className = "w-2.5 h-2.5 rounded-full dot-offline";
         alert("Connection failed. Make sure Cell 12 is running in Colab.");
       }
     }
 
+    function renderChart(aiProb, realProb) {
+      const ctx = document.getElementById("probChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: ["AI-Generated", "Real"],
+          datasets: [{
+            data: [aiProb, realProb],
+            backgroundColor: ["#f43f5e", "#10b981"],
+            borderColor: "#0f172a",
+            borderWidth: 3
+          }]
+        },
+        options: {
+          cutout: "68%",
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
     async function analyzeImage() {
       const url = getApiUrl();
-      const file = document.getElementById('fileInput').files[0];
+      const file = document.getElementById("fileInput").files[0];
       if (!url) return alert("Please paste your Colab API URL first.");
       if (!file) return alert("Please select an image first.");
 
-      const btn = document.getElementById('predictBtn');
+      const btn = document.getElementById("predictBtn");
       btn.disabled = true;
-      btn.textContent = "Running Inference...";
+      btn.textContent = "Analyzing...";
 
       const formData = new FormData();
       formData.append("file", file);
@@ -149,27 +213,32 @@
         if (!res.ok) throw new Error("Prediction error");
         const data = await res.json();
 
-        const isAI = data.probabilities.ai_generated > data.probabilities.real_image;
-        const banner = document.getElementById('verdictBanner');
+        const aiP = data.probabilities.ai_generated;
+        const realP = data.probabilities.real_image;
+        const isAI = aiP > realP;
+
+        const banner = document.getElementById("verdictBanner");
         banner.className = isAI
-          ? "p-4 rounded-xl border bg-rose-500/10 border-rose-500/40 text-rose-300"
-          : "p-4 rounded-xl border bg-emerald-500/10 border-emerald-500/40 text-emerald-300";
+          ? "p-4 rounded-xl border flex items-center justify-between bg-rose-500/10 border-rose-500/40 text-rose-300"
+          : "p-4 rounded-xl border flex items-center justify-between bg-emerald-500/10 border-emerald-500/40 text-emerald-300";
 
-        document.getElementById('verdictText').textContent = data.prediction;
-        document.getElementById('confText').textContent = `${data.confidence}%`;
+        document.getElementById("verdictText").textContent = data.prediction;
+        document.getElementById("confText").textContent = `${data.confidence}%`;
 
-        document.getElementById('aiProbText').textContent = `${data.probabilities.ai_generated}%`;
-        document.getElementById('realProbText').textContent = `${data.probabilities.real_image}%`;
-        document.getElementById('aiBar').style.width = `${data.probabilities.ai_generated}%`;
-        document.getElementById('realBar').style.width = `${data.probabilities.real_image}%`;
+        document.getElementById("aiProbText").textContent = `${aiP}%`;
+        document.getElementById("realProbText").textContent = `${realP}%`;
+        document.getElementById("aiBar").style.width = `${aiP}%`;
+        document.getElementById("realBar").style.width = `${realP}%`;
 
-        document.getElementById('emptyState').classList.add('hidden');
-        document.getElementById('resultBox').classList.remove('hidden');
+        renderChart(aiP, realP);
+
+        document.getElementById("emptyState").classList.add("hidden");
+        document.getElementById("resultBox").classList.remove("hidden");
       } catch (err) {
         alert("Error: " + err.message);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Analyze Image with Deep Neural Network";
+        btn.textContent = "Analyze Image";
       }
     }
   </script>
